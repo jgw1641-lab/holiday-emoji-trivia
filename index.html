@@ -1,0 +1,1398 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🎄 Holiday Emoji Movie Trivia — Multiplayer Party Game</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Fraunces (Festive Serif) & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Canvas Confetti for Celebration -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+  <style>
+    :root {
+      --evergreen-dark: #071e16;
+      --evergreen: #0d3326;
+      --cranberry: #b91c1c;
+      --gold: #f59e0b;
+      --cream: #fefce8;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: radial-gradient(circle at top center, #114232 0%, #071e16 70%, #04120d 100%);
+      color: #f8fafc;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    h1, h2, h3, .font-festive {
+      font-family: 'Fraunces', serif;
+    }
+
+    /* Subtle Falling Snow Canvas */
+    #snow-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Festive Glass Card */
+    .festive-card {
+      background: rgba(13, 46, 35, 0.78);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(251, 191, 36, 0.25);
+      box-shadow: 0 20px 45px -15px rgba(0, 0, 0, 0.65);
+    }
+
+    .gold-border {
+      border: 1.5px solid rgba(251, 191, 36, 0.45);
+    }
+
+    /* Emoji Bounce & Glow */
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+    .emoji-display {
+      animation: floatSlow 3.5s ease-in-out infinite;
+      text-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+    }
+
+    /* Custom Scrollbar for Matrix Table */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(7, 30, 22, 0.6);
+      border-radius: 8px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(245, 158, 11, 0.45);
+      border-radius: 8px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(245, 158, 11, 0.75);
+    }
+  </style>
+</head>
+<body class="relative antialiased selection:bg-amber-400 selection:text-emerald-950">
+  <!-- Background Snowfall -->
+  <canvas id="snow-canvas"></canvas>
+
+  <!-- Toast Notification Banner (Replaces alert) -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Main App Wrapper -->
+  <div class="relative z-10 max-w-6xl mx-auto px-4 py-6 sm:py-10 min-h-screen flex flex-col">
+    <!-- Top Header -->
+    <header class="flex flex-wrap items-center justify-between gap-4 mb-6 sm:mb-8 pb-4 border-b border-amber-400/20">
+      <div class="flex items-center gap-3 cursor-pointer" id="brand-home-btn" title="Return to Home">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-red-600 to-red-800 border border-amber-300/50 flex items-center justify-center text-2xl shadow-lg">
+          🎄
+        </div>
+        <div>
+          <h1 class="text-xl sm:text-2xl font-extrabold text-amber-200 tracking-tight leading-none">
+            Holiday Emoji Trivia
+          </h1>
+          <p class="text-xs text-emerald-200/80 mt-1">Multiplayer Christmas Movie Game</p>
+        </div>
+      </div>
+
+      <!-- Room Status Pill (Visible when inside a room) -->
+      <div id="header-room-badge" class="hidden items-center gap-3 bg-emerald-950/90 border border-amber-400/40 px-4 py-2 rounded-2xl shadow-md">
+        <div>
+          <span class="text-[11px] uppercase tracking-wider text-amber-300/80 block leading-none">Room Code</span>
+          <span id="header-room-code" class="font-mono font-extrabold text-lg text-white tracking-widest">----</span>
+        </div>
+        <button id="copy-link-btn" class="p-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 text-amber-200 text-xs font-semibold transition flex items-center gap-1.5" title="Copy Invite Link">
+          <span>🔗</span>
+          <span class="hidden sm:inline">Invite</span>
+        </button>
+        <button id="leave-room-btn" class="p-2 rounded-xl bg-red-500/20 hover:bg-red-500/35 text-red-200 text-xs font-semibold transition" title="Leave Room">
+          Exit
+        </button>
+      </div>
+    </header>
+
+    <!-- Loading Overlay -->
+    <div id="loading-view" class="flex-1 flex flex-col items-center justify-center py-20 text-center">
+      <div class="text-5xl animate-bounce mb-4">🎅</div>
+      <p class="text-amber-200 font-semibold text-lg">Warming up the North Pole servers...</p>
+      <p class="text-emerald-300/70 text-sm mt-1">Connecting to live game session</p>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- 1. LANDING VIEW: CREATE OR JOIN GAME -->
+    <!-- ========================================================= -->
+    <main id="landing-view" class="hidden flex-1 flex flex-col justify-center">
+      <div class="text-center max-w-2xl mx-auto mb-8 sm:mb-10">
+        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-red-900/60 border border-red-400/30 text-amber-200 text-xs font-semibold mb-4">
+          <span>✨ Real-Time Multiplayer Party Game</span>
+        </div>
+        <h2 class="text-3xl sm:text-5xl font-extrabold text-white tracking-tight mb-3">
+          Decode the Emojis.<br />
+          <span class="text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-yellow-300 to-amber-400">
+            Name the Holiday Movie!
+          </span>
+        </h2>
+        <p class="text-emerald-100/80 text-sm sm:text-base">
+          Host on a big screen or laptop, and let friends join from their phones using a 4-letter room code. See who knows their Christmas classics best!
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl mx-auto w-full">
+        <!-- Join Game Card (Player) -->
+        <div class="festive-card rounded-3xl p-6 sm:p-8 flex flex-col justify-between">
+          <div>
+            <div class="w-12 h-12 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-2xl mb-4">
+              📱
+            </div>
+            <h3 class="text-2xl font-bold text-white mb-1">Join a Game</h3>
+            <p class="text-emerald-200/75 text-sm mb-6">Enter the 4-letter room code shared by your host.</p>
+
+            <form id="join-room-form" class="space-y-4">
+              <div>
+                <label class="block text-xs font-semibold uppercase tracking-wider text-amber-200/90 mb-1.5">Room Code</label>
+                <input
+                  type="text"
+                  id="join-code-input"
+                  maxlength="4"
+                  placeholder="e.g. XMAS"
+                  required
+                  class="w-full px-4 py-3.5 rounded-2xl bg-emerald-950/90 border border-amber-400/30 focus:border-amber-400 focus:outline-none text-white font-mono text-xl uppercase tracking-widest placeholder:text-emerald-600"
+                />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold uppercase tracking-wider text-amber-200/90 mb-1.5">Your Name / Nickname</label>
+                <input
+                  type="text"
+                  id="join-name-input"
+                  maxlength="20"
+                  placeholder="e.g. Buddy the Elf"
+                  required
+                  class="w-full px-4 py-3.5 rounded-2xl bg-emerald-950/90 border border-amber-400/30 focus:border-amber-400 focus:outline-none text-white text-base placeholder:text-emerald-600"
+                />
+              </div>
+              <button
+                type="submit"
+                id="join-submit-btn"
+                class="w-full py-4 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-emerald-950 font-extrabold text-base shadow-lg transition transform active:scale-[0.99] mt-2"
+              >
+                Join Room 🎁
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <!-- Host Game Card -->
+        <div class="festive-card rounded-3xl p-6 sm:p-8 flex flex-col justify-between border-amber-400/40">
+          <div>
+            <div class="w-12 h-12 rounded-2xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-2xl mb-4">
+              👑
+            </div>
+            <h3 class="text-2xl font-bold text-amber-200 mb-1">Host a New Game</h3>
+            <p class="text-emerald-200/75 text-sm mb-6">Configure your holiday trivia rounds, invite players, and track everyone's answers.</p>
+
+            <form id="create-room-form" class="space-y-4">
+              <div>
+                <label class="block text-xs font-semibold uppercase tracking-wider text-amber-200/90 mb-1.5">Host Display Name</label>
+                <input
+                  type="text"
+                  id="host-name-input"
+                  maxlength="20"
+                  placeholder="e.g. Santa Claus"
+                  value="Host"
+                  required
+                  class="w-full px-4 py-3 rounded-2xl bg-emerald-950/90 border border-amber-400/30 focus:border-amber-400 focus:outline-none text-white text-base placeholder:text-emerald-600"
+                />
+              </div>
+
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-semibold uppercase tracking-wider text-amber-200/90 mb-1.5">Rounds</label>
+                  <select id="rounds-select" class="w-full px-3.5 py-3 rounded-2xl bg-emerald-950/90 border border-amber-400/30 focus:border-amber-400 focus:outline-none text-white text-sm">
+                    <option value="10">10 Movies</option>
+                    <option value="15" selected>15 Movies</option>
+                    <option value="18">All 18 Movies</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold uppercase tracking-wider text-amber-200/90 mb-1.5">Answer Mode</label>
+                  <select id="mode-select" class="w-full px-3.5 py-3 rounded-2xl bg-emerald-950/90 border border-amber-400/30 focus:border-amber-400 focus:outline-none text-white text-sm">
+                    <option value="multiple_choice" selected>Multiple Choice</option>
+                    <option value="free_text">Free-Text Typing</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold uppercase tracking-wider text-amber-200/90 mb-1.5">Timer Per Question</label>
+                <select id="timer-select" class="w-full px-3.5 py-3 rounded-2xl bg-emerald-950/90 border border-amber-400/30 focus:border-amber-400 focus:outline-none text-white text-sm">
+                  <option value="0">Untimed (Host advances manually)</option>
+                  <option value="25" selected>25 Seconds per movie</option>
+                  <option value="40">40 Seconds per movie</option>
+                </select>
+              </div>
+
+              <button
+                type="submit"
+                id="create-submit-btn"
+                class="w-full py-4 rounded-2xl bg-gradient-to-r from-red-600 via-red-500 to-amber-500 hover:from-red-500 hover:to-amber-400 text-white font-extrabold text-base shadow-lg transition transform active:scale-[0.99] mt-2"
+              >
+                Create Game Room 🎄
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- ========================================================= -->
+    <!-- 2. LOBBY VIEW (HOST & PLAYERS) -->
+    <!-- ========================================================= -->
+    <section id="lobby-view" class="hidden flex-1 flex flex-col justify-center max-w-4xl mx-auto w-full">
+      <div class="festive-card rounded-3xl p-6 sm:p-10 text-center">
+        <span class="inline-block px-3 py-1 rounded-full bg-amber-400/20 border border-amber-400/40 text-amber-200 text-xs font-bold uppercase tracking-wider mb-3">
+          Waiting for Players
+        </span>
+        <h2 class="text-2xl sm:text-4xl font-extrabold text-white mb-2">
+          Join with Room Code:
+        </h2>
+
+        <!-- Giant Shareable Code Box -->
+        <div class="my-5 inline-flex flex-col sm:flex-row items-center gap-3 bg-emerald-950/95 border-2 border-amber-400/60 px-6 py-4 rounded-3xl shadow-inner">
+          <span id="lobby-room-code" class="font-mono text-4xl sm:text-6xl font-black tracking-[0.25em] text-amber-300 pl-2">
+            ----
+          </span>
+          <button id="lobby-copy-btn" class="px-4 py-2.5 rounded-2xl bg-amber-500 hover:bg-amber-400 text-emerald-950 font-bold text-sm transition flex items-center gap-2">
+            <span>📋 Copy Invite Link</span>
+          </button>
+        </div>
+
+        <!-- Game Settings Summary -->
+        <div class="flex flex-wrap justify-center gap-2 sm:gap-4 text-xs sm:text-sm text-emerald-200/90 mb-8">
+          <span class="px-3 py-1.5 rounded-xl bg-emerald-950/70 border border-emerald-700/50">
+            🎬 <strong id="lobby-rounds-label">15</strong> Movies
+          </span>
+          <span class="px-3 py-1.5 rounded-xl bg-emerald-950/70 border border-emerald-700/50">
+            ✍️ Mode: <strong id="lobby-mode-label">Multiple Choice</strong>
+          </span>
+          <span class="px-3 py-1.5 rounded-xl bg-emerald-950/70 border border-emerald-700/50">
+            ⏱️ Timer: <strong id="lobby-timer-label">25s</strong>
+          </span>
+        </div>
+
+        <!-- Joined Players Grid -->
+        <div class="mb-8 text-left">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-bold uppercase tracking-wider text-amber-200">
+              Joined Players (<span id="lobby-player-count">0</span>)
+            </h3>
+            <span class="text-xs text-emerald-300/70">Host tracks scores & answers</span>
+          </div>
+
+          <div id="lobby-players-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 min-h-[96px] p-4 rounded-2xl bg-emerald-950/60 border border-emerald-800/60">
+            <!-- Player badges injected here -->
+          </div>
+        </div>
+
+        <!-- Host Start Controls vs Player Waiting Message -->
+        <div id="lobby-host-controls" class="hidden">
+          <div class="flex flex-col sm:flex-row items-center justify-center gap-4">
+            <label class="flex items-center gap-2.5 text-sm text-emerald-100 cursor-pointer bg-emerald-950/70 px-4 py-3 rounded-2xl border border-emerald-700/50">
+              <input type="checkbox" id="host-also-plays-checkbox" class="w-4 h-4 accent-amber-400 rounded" />
+              <span>Include me (Host) as a player too</span>
+            </label>
+            <button id="start-game-btn" class="w-full sm:w-auto px-8 py-4 rounded-2xl bg-gradient-to-r from-red-600 to-amber-500 hover:from-red-500 hover:to-amber-400 text-white font-extrabold text-lg shadow-xl transition transform active:scale-95">
+              Start Holiday Trivia 🚀
+            </button>
+          </div>
+        </div>
+
+        <div id="lobby-player-wait" class="hidden py-3 px-5 rounded-2xl bg-amber-500/10 border border-amber-400/30 text-amber-200 text-sm font-medium">
+          ❄️ Hang tight! Waiting for <strong id="lobby-host-name">the Host</strong> to start the game...
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- 3. ACTIVE GAMEPLAY VIEW (QUESTION & REVEAL PHASES) -->
+    <!-- ========================================================= -->
+    <section id="game-view" class="hidden flex-1 flex flex-col max-w-4xl mx-auto w-full">
+      <!-- Top Round Progress Bar -->
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4 bg-emerald-950/80 border border-amber-400/25 px-4 py-3 rounded-2xl">
+        <div class="flex items-center gap-3">
+          <span class="px-3 py-1 rounded-xl bg-red-600/80 text-white font-bold text-xs sm:text-sm">
+            Movie <span id="game-q-current">1</span> / <span id="game-q-total">15</span>
+          </span>
+          <span id="game-role-pill" class="text-xs font-semibold text-amber-200/90">
+            Player View
+          </span>
+        </div>
+
+        <!-- Countdown Timer Badge -->
+        <div id="game-timer-box" class="hidden items-center gap-2 px-3.5 py-1 rounded-xl bg-amber-500/20 border border-amber-400/50 text-amber-200 font-mono font-bold text-sm">
+          <span>⏱️</span>
+          <span id="game-timer-seconds">25</span>s
+        </div>
+
+        <!-- Submission Progress Counter -->
+        <div class="text-xs sm:text-sm text-emerald-200">
+          Answered: <strong id="game-answered-count" class="text-amber-300">0</strong> / <strong id="game-total-players">0</strong>
+        </div>
+      </div>
+
+      <!-- Main Question Card -->
+      <div class="festive-card rounded-3xl p-6 sm:p-10 text-center mb-6">
+        <p class="text-xs uppercase tracking-[0.2em] text-amber-300/80 font-bold mb-4">
+          Guess the Christmas Movie
+        </p>
+
+        <!-- Big Emoji Clue Display -->
+        <div id="game-emoji-clues" class="emoji-display text-5xl sm:text-7xl md:text-8xl py-6 sm:py-8 px-4 rounded-3xl bg-emerald-950/75 border border-amber-400/25 tracking-wider select-none mb-6">
+          🏠👦😱🎄
+        </div>
+
+        <!-- PHASE A: ANSWERING PHASE -->
+        <div id="phase-answering">
+          <!-- Player Answer Input Area (Hidden if Host is purely moderating) -->
+          <div id="player-answer-area">
+            <!-- Multiple Choice Options -->
+            <div id="mc-options-grid" class="hidden grid-cols-1 sm:grid-cols-2 gap-3 text-left max-w-2xl mx-auto">
+              <!-- 4 option buttons injected dynamically -->
+            </div>
+
+            <!-- Free-Text Input Form -->
+            <form id="freetext-answer-form" class="hidden max-w-xl mx-auto">
+              <div class="flex flex-col sm:flex-row gap-3">
+                <input
+                  type="text"
+                  id="freetext-input"
+                  placeholder="Type the holiday movie title..."
+                  autocomplete="off"
+                  class="flex-1 px-5 py-4 rounded-2xl bg-emerald-950 border-2 border-amber-400/40 focus:border-amber-400 focus:outline-none text-white text-base sm:text-lg placeholder:text-emerald-600"
+                />
+                <button
+                  type="submit"
+                  class="px-7 py-4 rounded-2xl bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-emerald-950 font-extrabold text-base shadow-lg transition"
+                >
+                  Lock In 🔒
+                </button>
+              </div>
+              <p class="text-xs text-emerald-300/70 mt-2">
+                Tip: Don't worry about "The" or minor punctuation — smart matching & host review are active!
+              </p>
+            </form>
+
+            <!-- Submitted Confirmation Banner -->
+            <div id="player-submitted-banner" class="hidden max-w-lg mx-auto py-5 px-6 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-100">
+              <div class="text-3xl mb-1">✅</div>
+              <p class="font-bold text-lg text-white">Answer Locked In!</p>
+              <p class="text-sm text-emerald-200/90 mt-1">
+                Your guess: <strong id="player-locked-guess" class="text-amber-300">"..."</strong>
+              </p>
+              <p class="text-xs text-emerald-300/70 mt-2">Waiting for other players & answer reveal...</p>
+            </div>
+          </div>
+
+          <!-- Host Live Submission Status Panel -->
+          <div id="host-live-panel" class="hidden mt-6 pt-6 border-t border-amber-400/20 text-left">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+              <h4 class="text-xs font-bold uppercase tracking-wider text-amber-200">
+                Live Player Status
+              </h4>
+              <button id="reveal-answer-btn" class="px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold text-sm shadow-md transition">
+                Reveal Answer Now 👀
+              </button>
+            </div>
+            <div id="host-player-status-chips" class="flex flex-wrap gap-2">
+              <!-- Chips showing who submitted vs thinking -->
+            </div>
+          </div>
+        </div>
+
+        <!-- PHASE B: ROUND REVEAL PHASE -->
+        <div id="phase-reveal" class="hidden">
+          <div class="max-w-2xl mx-auto p-5 sm:p-6 rounded-3xl bg-gradient-to-b from-amber-500/20 to-emerald-950/90 border-2 border-amber-400/60 mb-6">
+            <span class="text-xs uppercase tracking-widest text-amber-300 font-bold">Correct Holiday Movie</span>
+            <h3 id="reveal-movie-title" class="text-2xl sm:text-4xl font-extrabold text-white mt-1 mb-2">
+              Home Alone
+            </h3>
+            <p id="reveal-movie-clue-desc" class="text-sm text-emerald-100/85">
+              🏠 House + 👦 Kid + 😱 Scream + 🎄 Christmas Tree
+            </p>
+          </div>
+
+          <!-- Player Personal Result Feedback -->
+          <div id="player-round-feedback" class="hidden max-w-md mx-auto mb-6 p-4 rounded-2xl border">
+            <!-- Injected dynamically -->
+          </div>
+
+          <!-- Round Answer Breakdown List (Who guessed what this round) -->
+          <div class="max-w-2xl mx-auto text-left mb-6">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-amber-200 mb-2.5">
+              Round Results (All Players)
+            </h4>
+            <div id="round-answers-list" class="space-y-2">
+              <!-- Player guesses for this round -->
+            </div>
+          </div>
+
+          <!-- Host Next Question Button -->
+          <div id="host-next-controls" class="hidden">
+            <button id="next-round-btn" class="px-8 py-4 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-emerald-950 font-extrabold text-base sm:text-lg shadow-xl transition transform active:scale-95">
+              Next Movie ➡️
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- 4. END-OF-GAME RESULTS, PODIUM & HOST MATRIX -->
+    <!-- ========================================================= -->
+    <section id="results-view" class="hidden flex-1 flex flex-col max-w-6xl mx-auto w-full">
+      <!-- Winner Celebration Banner -->
+      <div class="festive-card rounded-3xl p-6 sm:p-10 text-center mb-8 border-2 border-amber-400/50 relative overflow-hidden">
+        <div class="text-5xl sm:text-6xl mb-3">🏆🎄👑</div>
+        <span class="inline-block px-3.5 py-1 rounded-full bg-amber-400/20 border border-amber-400/40 text-amber-200 text-xs font-bold uppercase tracking-widest mb-2">
+          Final Holiday Trivia Champions
+        </span>
+        <h2 id="winner-headline" class="text-3xl sm:text-5xl font-extrabold text-white mb-2">
+          Winner: Buddy the Elf!
+        </h2>
+        <p id="winner-subtext" class="text-amber-200/90 text-sm sm:text-base mb-8">
+          14 out of 15 correct!
+        </p>
+
+        <!-- Podium / Leaderboard Cards -->
+        <div id="final-leaderboard-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 max-w-4xl mx-auto text-left">
+          <!-- Ranked player cards injected here -->
+        </div>
+
+        <!-- Host Play Again / New Game Action -->
+        <div id="results-host-actions" class="hidden mt-8 pt-6 border-t border-amber-400/20 flex flex-wrap justify-center gap-3">
+          <button id="play-again-btn" class="px-6 py-3.5 rounded-2xl bg-gradient-to-r from-red-600 to-amber-500 hover:from-red-500 hover:to-amber-400 text-white font-extrabold text-sm sm:text-base shadow-lg transition">
+            🔄 Play Again (Same Room)
+          </button>
+          <button id="export-summary-btn" class="px-6 py-3.5 rounded-2xl bg-emerald-950 hover:bg-emerald-900 border border-amber-400/40 text-amber-200 font-bold text-sm sm:text-base transition">
+            📋 Copy Full Results Summary
+          </button>
+        </div>
+      </div>
+
+      <!-- CRUCIAL REQUIREMENT: HOST QUESTION-BY-QUESTION & PLAYER-BY-PLAYER MATRIX -->
+      <div class="festive-card rounded-3xl p-5 sm:p-8 mb-10">
+        <div class="flex flex-wrap items-center justify-between gap-4 mb-5">
+          <div>
+            <h3 class="text-xl sm:text-2xl font-extrabold text-amber-200 flex items-center gap-2">
+              <span>📊 Complete Answer Breakdown Matrix</span>
+            </h3>
+            <p class="text-xs sm:text-sm text-emerald-200/80 mt-1">
+              Review every movie clue, see each player's exact answer, and verify who got what right (✅) or wrong (❌).
+            </p>
+          </div>
+          <div id="host-override-hint" class="hidden text-xs bg-amber-500/15 border border-amber-400/40 text-amber-200 px-3.5 py-2 rounded-xl">
+            👑 <strong>Host Tip:</strong> Click any cell's toggle button to manually award/revoke credit for close spellings!
+          </div>
+        </div>
+
+        <!-- Responsive Scrollable Matrix Table -->
+        <div class="overflow-x-auto rounded-2xl border border-amber-400/25 bg-emerald-950/85">
+          <table class="w-full text-left border-collapse min-w-[680px]">
+            <thead>
+              <tr id="matrix-table-head" class="bg-emerald-900/90 border-b border-amber-400/30 text-xs uppercase tracking-wider text-amber-200">
+                <th class="p-3.5 font-bold sticky left-0 bg-emerald-900 z-10 min-w-[210px]"># / Holiday Movie</th>
+                <!-- Player columns injected here -->
+              </tr>
+            </thead>
+            <tbody id="matrix-table-body" class="divide-y divide-emerald-800/60 text-sm">
+              <!-- Question rows injected here -->
+            </tbody>
+            <tfoot>
+              <tr id="matrix-table-foot" class="bg-emerald-900/95 border-t-2 border-amber-400/40 font-extrabold text-amber-200">
+                <td class="p-3.5 sticky left-0 bg-emerald-900 z-10">TOTAL SCORE</td>
+                <!-- Totals per player injected here -->
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="mt-auto pt-6 text-center text-xs text-emerald-300/60">
+      🎄 Made for Holiday Gatherings • Real-Time Multiplayer Emoji Trivia
+    </footer>
+  </div>
+
+  <!-- Firebase & Game Logic -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import {
+      getAuth,
+      signInAnonymously,
+      signInWithCustomToken,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      setDoc,
+      getDoc,
+      updateDoc,
+      onSnapshot
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // =========================================================================
+    // 1. CURATED HOLIDAY MOVIE EMOJI BANK (18 Classic & Modern Favorites)
+    // =========================================================================
+    const MOVIE_BANK = [
+      {
+        id: "home-alone",
+        emojis: "🏠👦😱🎄",
+        title: "Home Alone",
+        aliases: ["home alone 1", "homealone"],
+        distractors: ["Elf", "A Christmas Story", "The Santa Clause"],
+        explanation: "🏠 Family leaves home + 👦 Kevin + 😱 Iconic hands-on-face scream + 🎄 Christmas traps"
+      },
+      {
+        id: "elf",
+        emojis: "🧝‍♂️🍝🍁🗽",
+        title: "Elf",
+        aliases: ["buddy the elf"],
+        distractors: ["The Polar Express", "The Santa Clause", "Fred Claus"],
+        explanation: "🧝‍♂️ Buddy the Elf + 🍝 Spaghetti + 🍁 Maple syrup + 🗽 New York City"
+      },
+      {
+        id: "polar-express",
+        emojis: "🚂🎫🔔❄️",
+        title: "The Polar Express",
+        aliases: ["polar express"],
+        distractors: ["Frosty the Snowman", "A Christmas Carol", "Klaus"],
+        explanation: "🚂 Magical steam train + 🎫 Golden punched ticket + 🔔 Silver sleigh bell + ❄️ North Pole snow"
+      },
+      {
+        id: "grinch",
+        emojis: "💚😠🐕🏔️",
+        title: "How the Grinch Stole Christmas",
+        aliases: ["the grinch", "grinch", "dr seuss how the grinch stole christmas"],
+        distractors: ["Jack Frost", "The Nightmare Before Christmas", "Scrooged"],
+        explanation: "💚 Mean green one + 😠 Grumpy scowl + 🐕 Max the dog + 🏔️ Mount Crumpit"
+      },
+      {
+        id: "christmas-vacation",
+        emojis: "🎄🚐🐿️💡",
+        title: "National Lampoon's Christmas Vacation",
+        aliases: ["christmas vacation", "national lampoons christmas vacation", "lampoons christmas vacation"],
+        distractors: ["Deck the Halls", "Jingle All the Way", "Four Christmases"],
+        explanation: "🎄 Giant sap-filled tree + 🚐 Cousin Eddie's RV + 🐿️ Tree squirrel + 💡 25,000 blinding lights"
+      },
+      {
+        id: "christmas-story",
+        emojis: "👦👓🔫🧼",
+        title: "A Christmas Story",
+        aliases: ["christmas story"],
+        distractors: ["Home Alone", "It's a Wonderful Life", "Miracle on 34th Street"],
+        explanation: "👦 Ralphie + 👓 Thick glasses + 🔫 Red Ryder BB gun + 🧼 Lifebuoy soap in mouth"
+      },
+      {
+        id: "die-hard",
+        emojis: "🏢🔫🦶🎄",
+        title: "Die Hard",
+        aliases: ["die hard 1"],
+        distractors: ["Lethal Weapon", "Violent Night", "Reindeer Games"],
+        explanation: "🏢 Nakatomi Plaza + 🔫 Action shootout + 🦶 Barefoot on glass + 🎄 'Now I have a machine gun, Ho-Ho-Ho'"
+      },
+      {
+        id: "santa-clause",
+        emojis: "🎅📜🧔🏠",
+        title: "The Santa Clause",
+        aliases: ["santa clause", "the santa claus"],
+        distractors: ["Elf", "The Christmas Chronicles", "Arthur Christmas"],
+        explanation: "🎅 Santa suit + 📜 Fine-print contract card + 🧔 Instant growing white beard + 🏠 Falling off the roof"
+      },
+      {
+        id: "christmas-carol",
+        emojis: "👻👻👻💰🕯️",
+        title: "A Christmas Carol",
+        aliases: ["christmas carol", "scrooge", "the muppet christmas carol"],
+        distractors: ["It's a Wonderful Life", "Spirited", "The Holiday"],
+        explanation: "👻👻👻 Ghosts of Past, Present & Future + 💰 Miserly Ebenezer Scrooge + 🕯️ Bedside candle"
+      },
+      {
+        id: "wonderful-life",
+        emojis: "👼🔔🌉💸",
+        title: "It's a Wonderful Life",
+        aliases: ["its a wonderful life", "wonderful life"],
+        distractors: ["Miracle on 34th Street", "White Christmas", "A Christmas Carol"],
+        explanation: "👼 Clarence the angel + 🔔 Every time a bell rings + 🌉 Snowy bridge + 💸 Misplaced $8,000"
+      },
+      {
+        id: "love-actually",
+        emojis: "❤️🪧🇬🇧🎄",
+        title: "Love Actually",
+        aliases: ["love actually"],
+        distractors: ["The Holiday", "Last Christmas", "Bridget Jones's Diary"],
+        explanation: "❤️ Intertwined romance + 🪧 Cue cards at the door + 🇬🇧 London setting + 🎄 Holiday season"
+      },
+      {
+        id: "rudolph",
+        emojis: "🦌🔴👃✨",
+        title: "Rudolph the Red-Nosed Reindeer",
+        aliases: ["rudolph", "rudolph the red nosed reindeer"],
+        distractors: ["Frosty the Snowman", "Prancer", "Prep & Landing"],
+        explanation: "🦌 Young reindeer + 🔴 Glowing bright + 👃 Famous nose + ✨ Guiding Santa's sleigh"
+      },
+      {
+        id: "frosty",
+        emojis: "⛄🎩🪄❄️",
+        title: "Frosty the Snowman",
+        aliases: ["frosty"],
+        distractors: ["Jack Frost", "Frozen", "The Snowman"],
+        explanation: "⛄ Jolly snowman + 🎩 Old silk hat + 🪄 Magic brings him to life + ❄️ Winter snow"
+      },
+      {
+        id: "nightmare-before-xmas",
+        emojis: "💀🎃🎅🎄",
+        title: "The Nightmare Before Christmas",
+        aliases: ["nightmare before christmas", "tim burtons the nightmare before christmas"],
+        distractors: ["Corpse Bride", "How the Grinch Stole Christmas", "Krampus"],
+        explanation: "💀 Jack Skellington + 🎃 Pumpkin King + 🎅 Sandy Claws + 🎄 Halloween meets Christmas Town"
+      },
+      {
+        id: "miracle-34",
+        emojis: "✉️🎅🏬⚖️",
+        title: "Miracle on 34th Street",
+        aliases: ["miracle on 34th st", "miracle on thirty fourth street"],
+        distractors: ["Elf", "It's a Wonderful Life", "The Santa Clause"],
+        explanation: "✉️ Bags of US Mail letters + 🎅 Kris Kringle + 🏬 Macy's department store + ⚖️ Courtroom trial"
+      },
+      {
+        id: "jingle-all-the-way",
+        emojis: "💪🤖🎁🏃‍♂️",
+        title: "Jingle All the Way",
+        aliases: ["jingle all the way"],
+        distractors: ["Deck the Halls", "Christmas with the Kranks", "The Family Stone"],
+        explanation: "💪 Arnold Schwarzenegger + 🤖 Turbo-Man action figure + 🎁 Last-minute Christmas Eve gift + 🏃‍♂️ Mad dash across town"
+      },
+      {
+        id: "the-holiday",
+        emojis: "🏡✈️🇬🇧🇺🇸",
+        title: "The Holiday",
+        aliases: ["holiday"],
+        distractors: ["Love Actually", "Last Christmas", "Holidate"],
+        explanation: "🏡 Cozy cottage home swap + ✈️ Holiday flights + 🇬🇧 English countryside + 🇺🇸 Los Angeles mansion"
+      },
+      {
+        id: "klaus",
+        emojis: "📮✉️🪓🧸",
+        title: "Klaus",
+        aliases: ["klaus"],
+        distractors: ["Arthur Christmas", "The Polar Express", "Rise of the Guardians"],
+        explanation: "📮 Smeerensburg post office + ✉️ Children's letters + 🪓 Woodsman toymaker + 🧸 Handmade wooden toys"
+      }
+    ];
+
+    // =========================================================================
+    // 2. FIREBASE INITIALIZATION & GLOBAL STATE
+    // =========================================================================
+    const appId = typeof __app_id !== "undefined" ? __app_id : "xmas-emoji-trivia-default";
+    const firebaseConfig = JSON.parse(typeof __firebase_config !== "undefined" ? __firebase_config : "{}");
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    let currentUser = null;
+    let currentRoomCode = null;
+    let roomUnsubscribe = null;
+    let roomData = null;
+    let timerInterval = null;
+    let hasCelebratedEnd = false;
+
+    // Helper: Get Firestore Document Reference (Strictly follows Rule 1 path)
+    function getRoomDocRef(code) {
+      return doc(db, "artifacts", appId, "public", "data", "rooms", code.toUpperCase());
+    }
+
+    // =========================================================================
+    // 3. FESTIVE SNOWFALL CANVAS ANIMATION
+    // =========================================================================
+    function initSnowfall() {
+      const canvas = document.getElementById("snow-canvas");
+      const ctx = canvas.getContext("2d");
+      let width = (canvas.width = window.innerWidth);
+      let height = (canvas.height = window.innerHeight);
+
+      window.addEventListener("resize", () => {
+        width = canvas.width = window.innerWidth;
+        height = canvas.height = window.innerHeight;
+      });
+
+      const flakes = Array.from({ length: 65 }, () => ({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        r: Math.random() * 2.8 + 1,
+        d: Math.random() * 1 + 0.4,
+        drift: Math.random() * 0.6 - 0.3
+      }));
+
+      function drawSnow() {
+        ctx.clearRect(0, 0, width, height);
+        ctx.fillStyle = "rgba(255, 255, 255, 0.55)";
+        ctx.beginPath();
+        for (const f of flakes) {
+          ctx.moveTo(f.x, f.y);
+          ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2, true);
+        }
+        ctx.fill();
+
+        for (const f of flakes) {
+          f.y += f.d;
+          f.x += f.drift;
+          if (f.y > height) {
+            f.y = -5;
+            f.x = Math.random() * width;
+          }
+          if (f.x > width) f.x = 0;
+          if (f.x < 0) f.x = width;
+        }
+        requestAnimationFrame(drawSnow);
+      }
+      drawSnow();
+    }
+
+    // =========================================================================
+    // 4. UI UTILITIES: TOASTS, CLIPBOARD & VIEW SWITCHING
+    // =========================================================================
+    function showToast(message, type = "info") {
+      const container = document.getElementById("toast-container");
+      const toast = document.createElement("div");
+      const colors = {
+        info: "bg-emerald-900/95 border-amber-400/60 text-amber-100",
+        success: "bg-emerald-800/95 border-emerald-400 text-white",
+        error: "bg-red-900/95 border-red-400 text-white"
+      };
+      toast.className = `pointer-events-auto px-4 py-3 rounded-2xl border shadow-xl text-sm font-medium transition-all duration-300 transform translate-y-0 ${colors[type] || colors.info}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = "0";
+        toast.style.transform = "translateY(-8px)";
+        setTimeout(() => toast.remove(), 300);
+      }, 3400);
+    }
+
+    function copyTextToClipboard(text, successMsg = "Copied to clipboard!") {
+      const textarea = document.createElement("textarea");
+      textarea.value = text;
+      textarea.style.position = "fixed";
+      textarea.style.opacity = "0";
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand("copy");
+        showToast(successMsg, "success");
+      } catch (err) {
+        showToast("Unable to copy automatically.", "error");
+      }
+      document.body.removeChild(textarea);
+    }
+
+    function showView(viewId) {
+      const views = ["loading-view", "landing-view", "lobby-view", "game-view", "results-view"];
+      views.forEach((id) => {
+        const el = document.getElementById(id);
+        if (id === viewId) {
+          el.classList.remove("hidden");
+        } else {
+          el.classList.add("hidden");
+        }
+      });
+
+      const headerBadge = document.getElementById("header-room-badge");
+      if (currentRoomCode && viewId !== "landing-view" && viewId !== "loading-view") {
+        headerBadge.classList.remove("hidden");
+        headerBadge.classList.add("flex");
+        document.getElementById("header-room-code").textContent = currentRoomCode;
+      } else {
+        headerBadge.classList.add("hidden");
+        headerBadge.classList.remove("flex");
+      }
+    }
+
+    // =========================================================================
+    // 5. SMART FUZZY TITLE MATCHING & SHUFFLE HELPERS
+    // =========================================================================
+    function normalizeTitle(str) {
+      return (str || "")
+        .toLowerCase()
+        .replace(/['’".,!?:;-]/g, "")
+        .replace(/\b(the|a|an)\b/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function levenshteinDistance(a, b) {
+      const matrix = Array.from({ length: b.length + 1 }, (_, i) => [i]);
+      for (let j = 0; j <= a.length; j++) matrix[0][j] = j;
+      for (let i = 1; i <= b.length; i++) {
+        for (let j = 1; j <= a.length; j++) {
+          if (b.charAt(i - 1) === a.charAt(j - 1)) {
+            matrix[i][j] = matrix[i - 1][j - 1];
+          } else {
+            matrix[i][j] = Math.min(
+              matrix[i - 1][j - 1] + 1,
+              matrix[i][j - 1] + 1,
+              matrix[i - 1][j] + 1
+            );
+          }
+        }
+      }
+      return matrix[b.length][a.length];
+    }
+
+    function checkMovieMatch(guess, movie) {
+      if (!guess || !guess.trim()) return false;
+      const cleanGuess = normalizeTitle(guess);
+      if (!cleanGuess) return false;
+
+      const candidates = [movie.title, ...(movie.aliases || [])].map(normalizeTitle);
+      for (const candidate of candidates) {
+        if (cleanGuess === candidate) return true;
+        // Allow small spelling typos (1-2 chars depending on length)
+        const maxTypos = candidate.length >= 10 ? 2 : candidate.length >= 6 ? 1 : 0;
+        if (maxTypos > 0 && levenshteinDistance(cleanGuess, candidate) <= maxTypos) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function generateRoomCode() {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ"; // Omit I and O for clarity
+      let code = "";
+      for (let i = 0; i < 4; i++) {
+        code += chars.charAt(Math.floor(Math.random() * chars.length));
+      }
+      return code;
+    }
+
+    // =========================================================================
+    // 6. ROOM CREATION, JOINING & REAL-TIME LISTENER
+    // =========================================================================
+    async function createRoom(hostName, totalRounds, answerMode, timerSeconds) {
+      if (!currentUser) return;
+      const btn = document.getElementById("create-submit-btn");
+      btn.disabled = true;
+      btn.textContent = "Creating Room...";
+
+      try {
+        let code = generateRoomCode();
+        let ref = getRoomDocRef(code);
+        let snap = await getDoc(ref);
+        let attempts = 0;
+        while (snap.exists() && attempts < 6) {
+          code = generateRoomCode();
+          ref = getRoomDocRef(code);
+          snap = await getDoc(ref);
+          attempts++;
+        }
+
+        const selectedMovies = shuffleArray(MOVIE_BANK)
+          .slice(0, totalRounds)
+          .map((m) => ({
+            ...m,
+            shuffledOptions: shuffleArray([m.title, ...m.distractors])
+          }));
+
+        const initialRoom = {
+          roomCode: code,
+          hostUid: currentUser.uid,
+          hostName: hostName.trim() || "Host",
+          status: "lobby", // lobby | question | reveal | finished
+          settings: {
+            totalRounds: Number(totalRounds),
+            answerMode,
+            timerSeconds: Number(timerSeconds)
+          },
+          movies: selectedMovies,
+          currentIndex: 0,
+          questionStartedAt: null,
+          players: {}, // uid -> { uid, name, joinedAt }
+          answers: {}, // "{qIndex}_{uid}" -> { qIndex, uid, guess, isCorrect, submittedAt }
+          createdAt: Date.now()
+        };
+
+        await setDoc(ref, initialRoom);
+        subscribeToRoom(code);
+        updateUrlRoomParam(code);
+        showToast(`Room ${code} created! Share the code with players.`, "success");
+      } catch (err) {
+        console.error("Create room error:", err);
+        showToast("Could not create game room. Please try again.", "error");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Create Game Room 🎄";
+      }
+    }
+
+    async function joinRoom(codeInput, playerName) {
+      if (!currentUser) return;
+      const code = codeInput.trim().toUpperCase();
+      if (code.length !== 4) {
+        showToast("Please enter a 4-letter Room Code.", "error");
+        return;
+      }
+
+      const btn = document.getElementById("join-submit-btn");
+      btn.disabled = true;
+      btn.textContent = "Joining...";
+
+      try {
+        const ref = getRoomDocRef(code);
+        const snap = await getDoc(ref);
+        if (!snap.exists()) {
+          showToast(`Room "${code}" not found. Double-check the code!`, "error");
+          return;
+        }
+
+        const data = snap.data();
+        const cleanName = playerName.trim() || "Elf Player";
+
+        // Register or update player in room
+        await updateDoc(ref, {
+          [`players.${currentUser.uid}`]: {
+            uid: currentUser.uid,
+            name: cleanName,
+            joinedAt: data.players?.[currentUser.uid]?.joinedAt || Date.now()
+          }
+        });
+
+        subscribeToRoom(code);
+        updateUrlRoomParam(code);
+        showToast(`Welcome to Room ${code}, ${cleanName}!`, "success");
+      } catch (err) {
+        console.error("Join room error:", err);
+        showToast("Failed to join room. Please check your connection.", "error");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Join Room 🎁";
+      }
+    }
+
+    function updateUrlRoomParam(code) {
+      try {
+        const url = new URL(window.location.href);
+        if (code) {
+          url.searchParams.set("room", code);
+        } else {
+          url.searchParams.delete("room");
+        }
+        window.history.replaceState({}, "", url.toString());
+      } catch (e) {
+        // Ignore history state restrictions in sandboxed iframes
+      }
+    }
+
+    function subscribeToRoom(code) {
+      if (roomUnsubscribe) {
+        roomUnsubscribe();
+        roomUnsubscribe = null;
+      }
+      currentRoomCode = code.toUpperCase();
+      hasCelebratedEnd = false;
+
+      const ref = getRoomDocRef(currentRoomCode);
+      roomUnsubscribe = onSnapshot(
+        ref,
+        (snapshot) => {
+          if (!snapshot.exists()) {
+            showToast("This game room was closed.", "error");
+            leaveRoom();
+            return;
+          }
+          roomData = snapshot.data();
+          renderRoomState();
+        },
+        (error) => {
+          console.error("Room snapshot error:", error);
+          showToast("Connection interrupted. Reconnecting...", "error");
+        }
+      );
+    }
+
+    function leaveRoom() {
+      if (roomUnsubscribe) {
+        roomUnsubscribe();
+        roomUnsubscribe = null;
+      }
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+      currentRoomCode = null;
+      roomData = null;
+      updateUrlRoomParam(null);
+      showView("landing-view");
+    }
+
+    // =========================================================================
+    // 7. RENDERING ENGINE (LOBBY, GAMEPLAY, RESULTS & MATRIX)
+    // =========================================================================
+    function isCurrentUserHost() {
+      return roomData && currentUser && roomData.hostUid === currentUser.uid;
+    }
+
+    function getSortedPlayers() {
+      if (!roomData || !roomData.players) return [];
+      return Object.values(roomData.players).sort((a, b) => (a.joinedAt || 0) - (b.joinedAt || 0));
+    }
+
+    function renderRoomState() {
+      if (!roomData) return;
+
+      if (roomData.status === "lobby") {
+        renderLobby();
+      } else if (roomData.status === "question" || roomData.status === "reveal") {
+        renderGameplay();
+      } else if (roomData.status === "finished") {
+        renderResults();
+      }
+    }
+
+    // --- A. RENDER LOBBY ---
+    function renderLobby() {
+      showView("lobby-view");
+      if (timerInterval) clearInterval(timerInterval);
+
+      const isHost = isCurrentUserHost();
+      const players = getSortedPlayers();
+
+      document.getElementById("lobby-room-code").textContent = roomData.roomCode;
+      document.getElementById("lobby-rounds-label").textContent = roomData.settings.totalRounds;
+      document.getElementById("lobby-mode-label").textContent =
+        roomData.settings.answerMode === "multiple_choice" ? "Multiple Choice" : "Free-Text Typing";
+      document.getElementById("lobby-timer-label").textContent =
+        roomData.settings.timerSeconds > 0 ? `${roomData.settings.timerSeconds}s` : "Untimed";
+      document.getElementById("lobby-player-count").textContent = players.length;
+      document.getElementById("lobby-host-name").textContent = roomData.hostName;
+
+      const grid = document.getElementById("lobby-players-grid");
+      if (players.length === 0) {
+        grid.innerHTML = `<div class="col-span-full text-center py-6 text-emerald-300/60 text-sm">No players have joined yet. Share the room code above! 🎄</div>`;
+      } else {
+        grid.innerHTML = players
+          .map((p) => {
+            const isMe = p.uid === currentUser.uid;
+            return `
+              <div class="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-emerald-900/80 border ${isMe ? "border-amber-400" : "border-emerald-700/60"}">
+                <span class="text-lg">🎅</span>
+                <span class="font-semibold text-sm text-white truncate">${escapeHtml(p.name)}</span>
+                ${isMe ? `<span class="ml-auto text-[10px] uppercase font-bold px-1.5 py-0.5 rounded bg-amber-400 text-emerald-950">You</span>` : ""}
+              </div>
+            `;
+          })
+          .join("");
+      }
+
+      const hostControls = document.getElementById("lobby-host-controls");
+      const playerWait = document.getElementById("lobby-player-wait");
+      if (isHost) {
+        hostControls.classList.remove("hidden");
+        playerWait.classList.add("hidden");
+        const checkbox = document.getElementById("host-also-plays-checkbox");
+        checkbox.checked = Boolean(roomData.players?.[currentUser.uid]);
+      } else {
+        hostControls.classList.add("hidden");
+        playerWait.classList.remove("hidden");
+      }
+    }
+
+    // --- B. RENDER ACTIVE GAMEPLAY ---
+    function renderGameplay() {
+      showView("game-view");
+
+      const isHost = isCurrentUserHost();
+      const qIndex = roomData.currentIndex || 0;
+      const movies = roomData.movies || [];
+      const currentMovie = movies[qIndex];
+      const players = getSortedPlayers();
+      const answersMap = roomData.answers || {};
+
+      if (!currentMovie) return;
+
+      document.getElementById("game-q-current").textContent = qIndex + 1;
+      document.getElementById("game-q-total").textContent = movies.length;
+      document.getElementById("game-emoji-clues").textContent = currentMovie.emojis;
+
+      const isUserAlsoPlayer = Boolean(roomData.players?.[currentUser.uid]);
+      document.getElementById("game-role-pill").textContent = isHost
+        ? isUserAlsoPlayer
+          ? "👑 Host & Player"
+          : "👑 Host Screen"
+        : `🎄 Player: ${roomData.players?.[currentUser.uid]?.name || ""}`;
+
+      // Count submissions for this round
+      const roundSubmissions = players.filter((p) => Boolean(answersMap[`${qIndex}_${p.uid}`]));
+      document.getElementById("game-answered-count").textContent = roundSubmissions.length;
+      document.getElementById("game-total-players").textContent = players.length;
+
+      // Timer Handling
+      const timerBox = document.getElementById("game-timer-box");
+      if (timerInterval) clearInterval(timerInterval);
+
+      if (roomData.status === "question" && roomData.settings.timerSeconds > 0 && roomData.questionStartedAt) {
+        timerBox.classList.remove("hidden");
+        timerBox.classList.add("flex");
+
+        const updateTimerTick = () => {
+          const elapsed = Math.floor((Date.now() - roomData.questionStartedAt) / 1000);
+          const remaining = Math.max(0, roomData.settings.timerSeconds - elapsed);
+          document.getElementById("game-timer-seconds").textContent = remaining;
+
+          if (remaining <= 5) {
+            timerBox.classList.add("bg-red-600/40", "border-red-400", "text-red-200");
+          } else {
+            timerBox.classList.remove("bg-red-600/40", "border-red-400", "text-red-200");
+          }
+
+          // Host auto-reveals when timer hits 0
+          if (remaining === 0 && isHost && roomData.status === "question") {
+            clearInterval(timerInterval);
+            revealCurrentAnswer();
+          }
+        };
+
+        updateTimerTick();
+        timerInterval = setInterval(updateTimerTick, 500);
+      } else {
+        timerBox.classList.add("hidden");
+        timerBox.classList.remove("flex");
+      }
+
+      // Toggle Answering vs Reveal UI
+      const phaseAnswering = document.getElementById("phase-answering");
+      const phaseReveal = document.getElementById("phase-reveal");
+
+      if (roomData.status === "question") {
+        phaseAnswering.classList.remove("hidden");
+        phaseReveal.classList.add("hidden");
+
+        const playerAnswerArea = document.getElementById("player-answer-area");
+        const myAnswerKey = `${qIndex}_${currentUser.uid}`;
+        const myExistingAnswer = answersMap[myAnswerKey];
+
+        if (!isUserAlsoPlayer) {
+          playerAnswerArea.classList.add("hidden");
+        } else {
+          playerAnswerArea.classList.remove("hidden");
+          const mcGrid = document.getElementById("mc-options-grid");
+          const ftForm = document.getElementById("freetext-answer-form");
+          const lockedBanner = document.getElementById("player-submitted-banner");
+
+          if (myExistingAnswer) {
+            mcGrid.classList.add("hidden");
+            mcGrid.classList.remove("grid");
+            ftForm.classList.add("hidden");
+            lockedBanner.classList.remove("hidden");
+            document.getElementById("player-locked-guess").textContent = `"${myExistingAnswer.guess}"`;
+          } else {
+            lockedBanner.classList.add("hidden");
+            if (roomData.settings.answerMode === "multiple_choice") {
+              ftForm.classList.add("hidden");
+              mcGrid.classList.remove("hidden");
+              mcGrid.classList.add("grid");
+
+              mcGrid.innerHTML = currentMovie.shuffledOptions
+                .map(
+                  (opt, idx) => `
+                  <button
+                    type="button"
+                    data-option="${escapeHtml(opt)}"
+                    class="mc-choice-btn p-4 rounded-2xl bg-emerald-950/90 hover:bg-amber-500/20 border-2 border-amber-400/30 hover:border-amber-400 text-white font-bold text-base transition flex items-center gap-3 shadow-md active:scale-[0.99]"
+                  >
+                    <span class="w-8 h-8 rounded-xl bg-amber-400/20 text-amber-300 font-mono text-sm flex items-center justify-center shrink-0">
+                      ${["A", "B", "C", "D"][idx]}
+                    </span>
+                    <span>${escapeHtml(opt)}</span>
+                  </button>
+                `
+                )
+                .join("");
+
+              mcGrid.querySelectorAll(".mc-choice-btn").forEach((btn) => {
+                btn.addEventListener("click", () => {
+                  submitPlayerGuess(btn.getAttribute("data-option"));
+                });
+              });
+            } else {
+              mcGrid.classList.add("hidden");
+              mcGrid.classList.remove("grid");
+              ftForm.classList.remove("hidden");
+              const input = document.getElementById("freetext-input");
+              if (input.dataset.qIndex !== String(qIndex)) {
+                input.value = "";
+                input.dataset.qIndex = String(qIndex);
+              }
+            }
+          }
+        }
+
+        // Host live submission status chips
+        const hostPanel = document.getElementById("host-live-panel");
+        if (isHost) {
+          hostPanel.classList.remove("hidden");
+          const chipsContainer = document.getElementById("host-player-status-chips");
+          if (players.length === 0) {
+            chipsContainer.innerHTML = `<span class="text-xs text-emerald-300/60">No players in room.</span>`;
+          } else {
+            chipsContainer.innerHTML = players
+              .map((p) => {
+                const answered = Boolean(answersMap[`${qIndex}_${p.uid}`]);
+                return `
+                  <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border ${
+                    answered
+                      ? "bg-emerald-500/25 border-emerald-400 text-emerald-100"
+                      : "bg-emerald-950/80 border-emerald-700/60 text-emerald-300/75"
+                  }">
+                    <span>${answered ? "✅" : "⏳"}</span>
+                    <span>${escapeHtml(p.name)}</span>
+                  </span>
+                `;
+              })
+              .join("");
+          }
+        } else {
+          hostPanel.classList.add("hidden");
+        }
+      } else if (roomData.status === "reveal") {
+        // REVEAL PHASE
+        phaseAnswering.classList.add("hidden");
+        phaseReveal.classList.remove("hidden");
+
+        document.getElementById("reveal-movie-title").textContent = currentMovie.title;
+        document.getElementById("reveal-movie-clue-desc").textContent = currentMovie.explanation;
+
+        // Player personal feedback banner
+        const feedbackEl = document.getElementById("player-round-feedback");
+        if (isUserAlsoPlayer) {
+          feedbackEl.classList.remove("hidden");
+          const myAns = answersMap[`${qIndex}_${currentUser.uid}`];
+          if (myAns && myAns.isCorrect) {
+            feedbackEl.className = "max-w-md mx-auto mb-6 p-4 rounded-2xl border bg-emerald-500/25 border-emerald-400 text-emerald-100";
+            feedbackEl.innerHTML = `<p class="font-extrabold text-lg text-white">🎉 Spot On! +1 Point</p><p class="text-xs mt-1">You guessed: <strong>${escapeHtml(myAns.guess)}</strong></p>`;
+          } else if (myAns) {
+            feedbackEl.className = "max-w-md mx-auto mb-6 p-4 rounded-2xl border bg-red-500/25 border-red-400 text-red-100";
+            feedbackEl.innerHTML = `<p class="font-extrabold text-lg text-white">❌ Not Quite!</p><p class="text-xs mt-1">Your guess: <strong>${escapeHtml(myAns.guess)}</strong></p>`;
+          } else {
+            feedbackEl.className = "max-w-md mx-auto mb-6 p-4 rounded-2xl border bg-amber-500/20 border-amber-400/50 text-amber-100";
+            feedbackEl.innerHTML = `<p class="font-extrabold text-base text-white">⏰ Time Ran Out!</p><p class="text-xs mt-1">No answer submitted for this movie.</p>`;
+          }
+        } else {
+          feedbackEl.classList.add("hidden");
+        }
+
+        // All Players' Round Answers Breakdown
+        const listEl = document.getElementById("round-answers-list");
+        if (players.length === 0) {
+          listEl.innerHTML = `<p class="text-xs text-emerald-300/60">No players participated in this round.</p>`;
+        } else {
+          listEl.innerHTML = players
+            .map((p) => {
+              const ans = answersMap[`${qIndex}_${p.uid}`];
+              const isRight = ans?.isCorrect === true;
+              const guessText = ans ? ans.guess : "No answer";
+              return `
+                <div class="flex items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-emerald-950/85 border ${
+                  isRight ? "border-emerald-400/50" : "border-red-400/30"
+                }">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <span class="text-lg">${isRight ? "✅" : "❌"}</span>
+                    <span class="font-bold text-sm text-white truncate">${escapeHtml(p.name)}</span>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <span class="text-xs sm:text-sm ${ans ? "text-amber-200" : "text-emerald-400/50 italic"} truncate max-w-[180px] sm:max-w-xs">
+                      ${escapeHtml(guessText)}
+                    </span>
+                    ${
+                      isHost && ans
+                        ? `<button
+                            type="button"
+                            data-override-key="${qIndex}_${p.uid}"
+                            class="host-override-btn px-2 py-1 rounded-lg text-[11px] font-bold bg-amber-500/20 hover:bg-amber-500/40 text-amber-200 border border-amber-400/40 transition"
+                            title="Toggle Right / Wrong"
+                          >
+                            ${isRight ? "Mark ❌" : "Mark ✅"}
+                          </button>`
+                        : ""
+                    }
+                  </div>
+                </div>
+              `;
+            })
+            .join("");
+
+          // Bind Host Override buttons on Reveal screen
+          if (isHost) {
+            listEl.querySelectorAll(".host-override-btn").forEach((btn) => {
+              btn.addEventListener("click", () => {
+                toggleAnswerCorrectness(btn.getAttribute("data-override-key"));
+              });
+            });
+          }
+        }
+
+        // Host Next Movie / Finish Button
+        const nextControls = document.getElementById("host-next-controls");
+        const nextBtn = document.getElementById("next-round-btn");
+        if (isHost) {
+          nextControls.classList.remove("hidden");
+          const isLastQuestion = qIndex + 1 >= movies.length;
+          nextBtn.textContent = isLastQuestion ? "Finish Game & See Winners 🏆" : "Next Movie ➡️";
+        } else {
+          nextControls.classList.add("hidden");
+        }
+      }
+    }
+
+    // --- C. RENDER END-OF-GAME PODIUM & FULL HOST MATRIX ---
+    function renderResults() {
+      showView("results-view");
+      if (timerInterval) clearInterval(timerInterval);
+
+      const isHost = isCurrentUserHost();
+      const players = getSortedPlayers();
+      const movies = roomData.movies || [];
+      const answersMap = roomData.answers || {};
+
+      // Calculate exact scores per player
+      const scoredPlayers = players
+        .map((p) => {
+          let score = 0;
+          movies.forEach((_, qIdx) => {
+            if (answersMap[`${qIdx}_${p.uid}`]?.isCorre
+...
