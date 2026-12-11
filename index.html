@@ -709,8 +709,17 @@
     // =========================================================================
     // 2. FIREBASE INITIALIZATION & GLOBAL STATE
     // =========================================================================
-    const appId = typeof __app_id !== "undefined" ? __app_id : "xmas-emoji-trivia-default";
-    const firebaseConfig = JSON.parse(typeof __firebase_config !== "undefined" ? __firebase_config : "{}");
+const appId = "holiday-emoji-trivia";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCfi7slEMnTCT5FNprump0Y97Yc57eKdrs",
+  authDomain: "holiday-emoji-trivia.firebaseapp.com",
+  projectId: "holiday-emoji-trivia",
+  storageBucket: "holiday-emoji-trivia.firebasestorage.app",
+  messagingSenderId: "571970395817",
+  appId: "1:571970395817:web:2635db7d42230ab45d53b8",
+  measurementId: "G-YH4X0WXHZP"
+};
 
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
